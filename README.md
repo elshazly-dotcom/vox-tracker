@@ -1,0 +1,34 @@
+# VOX Cinemas tracker (City Centre Almaza)
+
+Checks the showtimes page every 30 minutes and sends a phone notification when:
+- 🎉 a new movie starts showing at the cinema
+- 🎟️ new showtimes or tickets are released for a movie
+- 📅 a movie is added to VOX "Coming Soon"
+
+Tapping a notification opens the booking or showtimes page.
+
+## Setup (about 5 minutes, free)
+1. **Phone:** install the **ntfy** app (iOS App Store or Google Play). Tap **+** and subscribe to a topic
+   with a hard-to-guess name, e.g. `vox-` followed by random letters and numbers. Anyone who knows the name can read it.
+2. **GitHub:** create a new **private** repo and upload these files (keep the `.github/workflows` folder).
+3. In the repo, go to **Settings → Secrets and variables → Actions → New repository secret**.
+   Set the name to `NTFY_TOPIC` and the value to your topic name.
+4. Go to the **Actions** tab, enable workflows, open **VOX tracker** and click **Run workflow**.
+   You should get a "VOX tracker is running" notification. After that it runs every 30 minutes.
+
+## How it checks
+- Every run loads the main showtimes page, which covers today's showtimes and the date bar.
+  A new day appearing in the date bar triggers an immediate check of that day.
+- Other days are re-checked 2 at a time in rotation. A run also adds a few seconds between
+  page loads, and Coming Soon is checked about every 3 hours. The VOX site blocks visitors
+  that load many pages quickly, so the tracker keeps its traffic low.
+- The first run only reads a few days. The rest are filled in quietly over the next few runs,
+  so they don't set off false "new" alerts.
+
+## Tips
+- To watch a different VOX cinema, add `CINEMA: <slug from the URL>` and `CINEMA_NAME` to the workflow's `env:` block.
+- Debug what it sees: `pip install playwright && playwright install chromium && python tracker.py --dump`
+- If the site is blocked or its layout changes, you get one "scrape failed" alert,
+  then a "recovered" alert once it works again.
+- GitHub pauses scheduled workflows after 60 days with no repo activity. The tracker commits
+  `state.json` whenever something changes, which normally keeps it active.
