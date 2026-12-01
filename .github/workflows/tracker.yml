@@ -19,6 +19,7 @@ jobs:
           python-version: "3.12"
       - run: pip install playwright==1.48.0 && python -m playwright install --with-deps chromium
       - run: python tracker.py
+        timeout-minutes: 8
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
@@ -28,5 +29,6 @@ jobs:
         run: |
           git config user.name "vox-tracker"
           git config user.email "actions@users.noreply.github.com"
+          [ -f state.json ] || exit 0
           git add state.json
           git diff --cached --quiet || (git commit -m "Update tracker state" && git push)

@@ -212,9 +212,11 @@ def main():
 
     if not first or not first["movies"]:
         print("Showtimes page could not be read (site down, blocked or layout changed).")
-        if old is not None and not old.get("scrape_failed"):
-            notify("VOX tracker: can't read the site", "Couldn't read the showtimes page. Will keep retrying.",
-                   CINEMA_URL, tags="warning")
+        if not (old or {}).get("scrape_failed"):
+            notify("VOX tracker: can't read the site",
+                   "The VOX site didn't respond to the tracker. It will keep retrying every 30 minutes "
+                   "and tell you when it works.", CINEMA_URL, tags="warning")
+            old = old or {"never_worked": True}
             old["scrape_failed"] = True
             save(old)
         return
@@ -228,6 +230,8 @@ def main():
                 sessions_now[s["id"]] = {"slug": m["slug"], "date": code, "label": day["label"], **s}
 
     now_iso = datetime.now(TZ).isoformat(timespec="seconds")
+    if old is not None and old.get("never_worked"):
+        old = None  # earlier runs only ever failed: treat this as the first real run
     first_run = old is None
     old = old or {"movies": {}, "sessions": {}, "coming_soon": {}}
 
@@ -277,7 +281,7 @@ def main():
             found = showing + upcoming
             msg = (f"Keywords: {', '.join(watch)}\n"
                    + ("Matches right now:\n" + "\n".join(found) if found else "Nothing matches yet - you'll be alerted when it does."))
-        notify("VOX tracker: watchlist " + ("set" if first_run else "updated"), msg[:1500], CINEMA_URL,
+        notify("✅ VOX tracker is working" if first_run else "VOX tracker: watchlist updated", msg[:1500], CINEMA_URL,
                tags="white_check_mark")
         if first_run:
             save(state)
