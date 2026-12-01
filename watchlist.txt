@@ -1,0 +1,9 @@
+# VOX tracker watchlist: one movie keyword per line.
+# You only get alerts for movies whose title contains one of these words.
+# Capital letters and punctuation don't matter ("spider man" matches "Spider-Man: Brand New Day").
+# Lines starting with # are ignored. Edit this file on GitHub with the pencil button.
+#
+# Examples (remove the # to turn one on):
+# dune
+# spider man
+# avengers

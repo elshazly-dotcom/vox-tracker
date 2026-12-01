@@ -20,6 +20,7 @@ COMING_SOON_URL = f"{BASE}/movies/comingsoon"
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
 NTFY_SERVER = os.environ.get("NTFY_SERVER", "https://ntfy.sh")
 STATE_FILE = os.environ.get("STATE_FILE", "state.json")
+WATCHLIST_FILE = os.environ.get("WATCHLIST_FILE", "watchlist.txt")
 TZ = ZoneInfo("Africa/Cairo")
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/130.0 Safari/537.36")
@@ -150,6 +151,25 @@ def nice_date(code, label):
         return label
 
 
+def norm(text):
+    return " ".join(re.sub(r"[^a-z0-9\u0600-\u06ff]+", " ", (text or "").lower()).split())
+
+
+def load_watchlist():
+    """One keyword per line; lines starting with # are ignored. A movie matches if
+    any keyword appears in its title or web address (case/punctuation ignored)."""
+    try:
+        with open(WATCHLIST_FILE, encoding="utf-8") as f:
+            return [norm(l) for l in f if l.strip() and not l.strip().startswith("#") and norm(l)]
+    except FileNotFoundError:
+        return []
+
+
+def matches(watch, title, slug=""):
+    hay = f" {norm(title)} {norm(slug)} "
+    return any(f" {k}" in hay for k in watch)  # keyword must start at a word
+
+
 def main():
     old = load_state()
     today, first, days, soon, all_dates, cursor = scrape(old)
@@ -211,12 +231,30 @@ def main():
              "loaded": sorted(d for d in loaded_before | set(days) if d >= today),
              "coming_soon_loaded": bool(old.get("coming_soon_loaded") or soon)}
 
-    if first_run:
-        save(state)
-        notify("VOX tracker is running",
-               f"Watching {len(seen_titles)} movies and {len(sessions_now)} showtimes over {len(days)} days "
-               f"at {CINEMA_NAME}. Other dates are added gradually.", CINEMA_URL, tags="white_check_mark")
-        return
+    watch = load_watchlist()
+    state["watchlist"] = watch
+    if first_run or watch != old.get("watchlist"):
+        # Tell the user what their (new) watchlist currently matches.
+        if not watch:
+            msg = "Your watchlist is empty, so you won't get any alerts. Add keywords to watchlist.txt in your repo."
+        else:
+            showing = [f"• {t} ({sum(1 for x in sessions_now.values() if x['slug'] == sl)} showtimes)"
+                       for sl, t in seen_titles.items() if matches(watch, t, sl)]
+            upcoming = [f"• {t} (coming soon)" for sl, t in coming.items()
+                        if matches(watch, t, sl) and sl not in seen_titles]
+            found = showing + upcoming
+            msg = (f"Keywords: {', '.join(watch)}\n"
+                   + ("Matches right now:\n" + "\n".join(found) if found else "Nothing matches yet - you'll be alerted when it does."))
+        notify("VOX tracker: watchlist " + ("set" if first_run else "updated"), msg[:1500], CINEMA_URL,
+               tags="white_check_mark")
+        if first_run:
+            save(state)
+            return
+
+    # Only alert about movies on the watchlist.
+    new_movies = [sl for sl in new_movies if matches(watch, seen_titles.get(sl, ""), sl)]
+    new_sessions = [x for x in new_sessions if matches(watch, seen_titles.get(x["slug"], ""), x["slug"])]
+    new_coming = [c for c in new_coming if matches(watch, c["title"], c["slug"])]
 
     # 1) Brand-new movie at this cinema.
     for slug in new_movies:

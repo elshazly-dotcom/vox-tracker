@@ -7,6 +7,20 @@ Checks the showtimes page every 30 minutes and sends a phone notification when:
 
 Tapping a notification opens the booking or showtimes page.
 
+## Pick the movies you want: `watchlist.txt`
+You only get alerts for movies that match a keyword in **`watchlist.txt`**, with one keyword per line:
+```
+dune
+spider man
+avengers
+```
+- Capital letters and punctuation don't matter, so `spider man` matches "Spider-Man: Brand New Day".
+- A keyword must match the start of a word, so `dune` matches "Dune: Part Three" but not "Undunes".
+- To edit it, open `watchlist.txt` on GitHub, click the ✏️ pencil, change the list and click **Commit changes**.
+  On the next check you'll get a notification listing what your keywords match right now,
+  including movies already showing or in Coming Soon.
+- If the list is empty, you won't get any alerts.
+
 ## Setup (about 5 minutes, free)
 1. **Phone:** install the **ntfy** app (iOS App Store or Google Play). Tap **+** and subscribe to a topic
    with a hard-to-guess name, e.g. `vox-` followed by random letters and numbers. Anyone who knows the name can read it.
