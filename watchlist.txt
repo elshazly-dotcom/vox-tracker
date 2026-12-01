@@ -5,5 +5,5 @@
 #
 # Examples (remove the # to turn one on):
 dune
-# spider man
+spider man
 # avengers
