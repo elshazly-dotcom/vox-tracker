@@ -21,6 +21,9 @@ jobs:
       - run: python tracker.py
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
       - name: Save state
         run: |
           git config user.name "vox-tracker"

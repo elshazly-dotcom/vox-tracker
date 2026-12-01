@@ -19,6 +19,12 @@ CINEMA_URL = f"{BASE}/showtimes/{CINEMA}"
 COMING_SOON_URL = f"{BASE}/movies/comingsoon"
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
 NTFY_SERVER = os.environ.get("NTFY_SERVER", "https://ntfy.sh")
+# Email alerts (optional): recipients need no setup at all.
+EMAIL_TO = [e.strip() for e in os.environ.get("EMAIL_TO", "").split(",") if e.strip()]
+SMTP_USER = os.environ.get("SMTP_USER", "")          # e.g. your Gmail address
+SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")  # Gmail app password
+SMTP_HOST = os.environ.get("SMTP_HOST") or "smtp.gmail.com"
+SMTP_PORT = int(os.environ.get("SMTP_PORT") or "465")
 STATE_FILE = os.environ.get("STATE_FILE", "state.json")
 WATCHLIST_FILE = os.environ.get("WATCHLIST_FILE", "watchlist.txt")
 TZ = ZoneInfo("Africa/Cairo")
@@ -107,8 +113,34 @@ def scrape(state):
     return today, first, days, soon, all_dates, cursor
 
 
+def send_email(title, message, url=None):
+    import smtplib
+    from email.message import EmailMessage
+    msg = EmailMessage()
+    msg["Subject"] = title
+    msg["From"] = f"VOX Tracker <{SMTP_USER}>"
+    msg["To"] = ", ".join(EMAIL_TO)
+    msg.set_content(message + (f"\n\nBook / details: {url}" if url else "")
+                    + "\n\n- Sent automatically by VOX tracker")
+    try:
+        if SMTP_PORT == 465:
+            server = smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=30)
+        else:
+            server = smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30)
+            if SMTP_PORT == 587:
+                server.starttls()
+        with server:
+            if SMTP_PASSWORD:
+                server.login(SMTP_USER, SMTP_PASSWORD)
+            server.send_message(msg)
+    except Exception as e:
+        print("  email send failed:", e)
+
+
 def notify(title, message, url=None, tags="movie_camera", priority="default"):
     print(f"[notify] {title}: {message}")
+    if EMAIL_TO and SMTP_USER:
+        send_email(title, message, url)
     if not NTFY_TOPIC:
         return
     req = urllib.request.Request(f"{NTFY_SERVER.rstrip('/')}/{NTFY_TOPIC}",

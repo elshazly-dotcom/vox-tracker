@@ -30,6 +30,18 @@ avengers
 4. Go to the **Actions** tab, enable workflows, open **VOX tracker** and click **Run workflow**.
    You should get a "VOX tracker is running" notification. After that it runs every 30 minutes.
 
+## Send alerts to someone else by email (no setup for them)
+The recipient doesn't install anything. Alerts arrive as normal emails, and their phone's mail app shows a notification.
+1. On the Gmail account that will **send** the alerts, turn on 2-Step Verification and create an
+   **App password** at https://myaccount.google.com/apppasswords. Copy the 16-character code.
+2. In the repo, go to **Settings → Secrets and variables → Actions** and add:
+   - `SMTP_USER`: that Gmail address
+   - `SMTP_PASSWORD`: the app password
+   - `EMAIL_TO`: the recipient's email (separate several addresses with commas)
+3. To send alerts **only** to them, delete the `NTFY_TOPIC` secret. Keep it if you want alerts too.
+
+Tell the recipient to add the sender address to their contacts so the first alert doesn't go to spam.
+
 ## How it checks
 - Every run loads the main showtimes page, which covers today's showtimes and the date bar.
   A new day appearing in the date bar triggers an immediate check of that day.
