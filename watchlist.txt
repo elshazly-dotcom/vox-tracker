@@ -4,6 +4,6 @@
 # Lines starting with # are ignored. Edit this file on GitHub with the pencil button.
 #
 # Examples (remove the # to turn one on):
-# dune
+dune
 # spider man
 # avengers
